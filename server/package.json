@@ -1,0 +1,30 @@
+{
+  "name": "creatorcollab-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/seed.js",
+    "database-logs": "node database-logs/database-logs.js",
+    "Databaselogs": "node database-logs/database-logs.js",
+    "test": "node --test tests/auth.test.js tests/skill.test.js tests/chatbot.test.js tests/chatbotFallback.test.js tests/cloudinary.test.js tests/localVideoStorage.test.js tests/workAgreement.test.js tests/myTasks.test.js tests/profileEnhancement.test.js tests/aiRouteAuthorization.test.js tests/databaseLogsSafety.test.js tests/profileWorkSamples.test.js tests/deliverables.test.js",
+    "test:skills": "node --test tests/skill.test.js",
+    "db:export": "node ../database/export-collections.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.0",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.2.0",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.7.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}
