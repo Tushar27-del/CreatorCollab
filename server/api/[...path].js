@@ -1,32 +1,26 @@
 import 'dotenv/config'
+import { createServer } from 'http'
+import { Server } from 'socket.io'
 import app from '../src/app.js'
-import { connectDB } from '../src/config/db.js'
+import { configureSocket } from '../src/socket/index.js'
 import { configureCloudinary } from '../src/config/cloudinary.js'
 import { validateEnvironment } from '../src/config/env.js'
 
-let initializationPromise
+validateEnvironment()
+configureCloudinary()
 
-async function initialize() {
-  if (!initializationPromise) {
-    initializationPromise = (async () => {
-      validateEnvironment()
-      configureCloudinary()
-      await connectDB()
-    })().catch((error) => {
-      initializationPromise = null
-      throw error
-    })
-  }
+const httpServer = createServer(app)
 
-  return initializationPromise
-}
+const io = new Server(httpServer, {
+  path: '/api/socket.io/',
+  transports: ['websocket'],
+  cors: {
+    origin: process.env.CLIENT_URL,
+    credentials: true,
+  },
+})
 
-export default async function handler(req, res) {
-  try {
-    await initialize()
-    return app(req, res)
-  } catch (error) {
-    console.error('Backend initialization failed:', error.message)
-    return res.status(500).json({ message: 'Backend initialization failed' })
-  }
-}
+app.set('io', io)
+configureSocket(io)
+
+export default httpServer
