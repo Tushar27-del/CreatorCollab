@@ -4,7 +4,7 @@ import express from 'express'
 import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import User from '../src/models/User.js'
-import { AiSuggestion } from '../src/models/index.js'
+import { AiSuggestion, PortfolioItem } from '../src/models/index.js'
 import aiRouter from '../src/routes/ai.js'
 import usersRouter from '../src/routes/users.js'
 
@@ -14,6 +14,7 @@ const suggestionId = new mongoose.Types.ObjectId()
 const originalUserFindById = User.findById
 const originalUserFindOne = User.findOne
 const originalSuggestionFind = AiSuggestion.find
+const originalPortfolioFind = PortfolioItem.find
 const oldJwtSecret = process.env.JWT_SECRET
 let server
 let baseUrl
@@ -54,6 +55,10 @@ before(async () => {
       }]
     },
   })
+  PortfolioItem.find = () => ({
+    select() { return this },
+    lean: async () => [],
+  })
   const app = express()
   app.use(express.json())
   app.use('/api/v1/ai', aiRouter)
@@ -68,6 +73,7 @@ after(async () => {
   User.findById = originalUserFindById
   User.findOne = originalUserFindOne
   AiSuggestion.find = originalSuggestionFind
+  PortfolioItem.find = originalPortfolioFind
   if (oldJwtSecret === undefined) delete process.env.JWT_SECRET
   else process.env.JWT_SECRET = oldJwtSecret
 })

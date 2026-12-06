@@ -34,7 +34,11 @@ export default function ProjectDetailPage() {
   const { data, loading, error } = useFetch(`/projects/${id}`)
   const project = data?.project
 
-  const isOwner = project && user && project.owner?._id?.toString() === user._id?.toString()
+  const isOwner = project && user && (
+    String(project.owner?._id ?? project.owner) === String(user._id)
+    || project.members?.some((member) => member.role === 'owner'
+      && String(member.user?._id ?? member.user) === String(user._id))
+  )
   const isMember = project && user && (isOwner || project.members?.some((m) => m.user?._id?.toString() === user._id?.toString()))
 
   if (loading) return <div className="space-y-4"><Skeleton className="h-32 w-full" /><Skeleton className="h-64 w-full" /></div>
@@ -126,6 +130,8 @@ function formatPrice(price) {
   return `₹${Number(price || 0).toLocaleString('en-IN')}`
 }
 
+const MAX_WORK_PRICE = 100000000
+
 function BudgetTab({ projectId, isOwner, members, userId, projectOwnerId, projectStatus }) {
   const { data, loading, error, refetch } = useFetch(`/projects/${projectId}/budget`)
   const [savingMemberId, setSavingMemberId] = useState('')
@@ -137,7 +143,9 @@ function BudgetTab({ projectId, isOwner, members, userId, projectOwnerId, projec
   const totals = data?.totals || {}
   const isLockedProject = ['archived', 'completed'].includes(projectStatus)
   const projectMembers = members.filter(({ user: member }) => (
-    member && String(member._id) !== String(projectOwnerId)
+    member
+    && String(member._id) !== String(projectOwnerId)
+    && (!isOwner || String(member._id) !== String(userId))
   ))
   const memberAgreement = agreements.find((agreement) => (
     String(agreement.member?._id || agreement.member) === String(userId)
@@ -155,8 +163,10 @@ function BudgetTab({ projectId, isOwner, members, userId, projectOwnerId, projec
     const role = form.get('role')?.trim()
     const minPrice = Number(form.get('minPrice'))
     const maxPrice = Number(form.get('maxPrice'))
-    if (!role || !Number.isFinite(minPrice) || !Number.isFinite(maxPrice) || minPrice <= 0 || maxPrice < minPrice) {
-      setFormError('Enter a role and valid prices where the minimum is less than or equal to the maximum.')
+    if (!role || !Number.isFinite(minPrice) || !Number.isFinite(maxPrice)
+      || minPrice <= 0 || maxPrice < minPrice
+      || minPrice > MAX_WORK_PRICE || maxPrice > MAX_WORK_PRICE) {
+      setFormError(`Enter a role and prices from ₹1 to ₹${MAX_WORK_PRICE.toLocaleString('en-IN')}, with the minimum less than or equal to the maximum.`)
       return
     }
 
@@ -266,13 +276,13 @@ function BudgetTab({ projectId, isOwner, members, userId, projectOwnerId, projec
                     </label>
                     <label className="block text-xs font-medium text-gray-600">
                       Minimum price (₹)
-                      <input name="minPrice" type="number" min="1" step="1" required defaultValue={agreement?.minPrice ?? ''}
+                      <input name="minPrice" type="number" min="1" max={MAX_WORK_PRICE} step="1" required defaultValue={agreement?.minPrice ?? ''}
                         disabled={locked || Boolean(savingMemberId)}
                         className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:bg-gray-50" />
                     </label>
                     <label className="block text-xs font-medium text-gray-600">
                       Maximum price (₹)
-                      <input name="maxPrice" type="number" min="1" step="1" required defaultValue={agreement?.maxPrice ?? ''}
+                      <input name="maxPrice" type="number" min="1" max={MAX_WORK_PRICE} step="1" required defaultValue={agreement?.maxPrice ?? ''}
                         disabled={locked || Boolean(savingMemberId)}
                         className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:bg-gray-50" />
                     </label>
@@ -317,7 +327,7 @@ function BudgetTab({ projectId, isOwner, members, userId, projectOwnerId, projec
                 onSubmit={(event) => { event.preventDefault(); sendOffer(memberAgreement.member?._id || userId) }}>
                 <label className="block flex-1 text-xs font-medium text-gray-600">
                   Your work price offer (₹)
-                  <input aria-label="Your work price offer in Indian rupees" type="number" min="1" max="100000000" step="1" required value={offerPrice}
+                  <input aria-label="Your work price offer in Indian rupees" type="number" min="1" max={MAX_WORK_PRICE} step="1" required value={offerPrice}
                     onChange={(event) => setOfferPrice(event.target.value)}
                     disabled={Boolean(savingMemberId)}
                     className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />

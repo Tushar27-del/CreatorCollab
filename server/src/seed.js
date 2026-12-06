@@ -8,6 +8,9 @@ import { AiEnhancementRun, AiSuggestion, PortfolioItem, Task } from './models/in
 import WorkAgreement from './models/WorkAgreement.js'
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Sample data seeding is disabled in production.')
+  }
   const seedPassword = process.env.DEMO_SEED_PASSWORD
   if (!seedPassword?.trim()) {
     throw new Error('DEMO_SEED_PASSWORD is not set. Set it in server/.env before running the seed script.')

@@ -14,6 +14,7 @@ import { deleteLocalWorkSample, saveWorkSampleLocally } from '../services/localW
 import { getWorkSampleFileLimit, validateExternalSampleUrl, validateWorkSampleFile } from '../services/workSampleValidation.js'
 import { createNotification } from '../utils/createNotification.js'
 import { getWorkAgreementTotals, parseWorkPrice } from '../utils/workAgreement.js'
+import { isProjectOwner } from '../utils/projectOwnership.js'
 
 const router = Router()
 router.use(protect)
@@ -385,7 +386,7 @@ router.get('/:id/budget', async (req, res) => {
       .populate('member', 'displayName username avatarUrl')
       .sort({ createdAt: 1 })
     const agreedTotal = agreements.reduce((total, agreement) => total + (agreement.agreedPrice || 0), 0)
-    if (project.owner.equals(req.user._id)) {
+    if (isProjectOwner(project, req.user._id)) {
       return res.json({ agreements, totals: getWorkAgreementTotals(agreements) })
     }
 
@@ -405,9 +406,9 @@ router.put('/:id/budget/:memberId/range', async (req, res) => {
     if (!hasValidBudgetIds(req, res, 'id', 'memberId')) return
     const project = await Project.findById(req.params.id)
     if (!project) return res.status(404).json({ message: 'Project not found' })
-    if (!project.owner.equals(req.user._id)) return res.status(403).json({ message: 'Forbidden' })
+    if (!isProjectOwner(project, req.user._id)) return res.status(403).json({ message: 'Forbidden' })
     if (!isBudgetEditable(project, res)) return
-    if (!isCurrentProjectMember(project, req.params.memberId) || project.owner.equals(req.params.memberId)) {
+    if (!isCurrentProjectMember(project, req.params.memberId) || isProjectOwner(project, req.params.memberId)) {
       return res.status(400).json({ message: 'Select a current project member other than the owner' })
     }
 
@@ -506,7 +507,7 @@ router.patch('/:id/budget/:memberId/decision', async (req, res) => {
     if (!hasValidBudgetIds(req, res, 'id', 'memberId')) return
     const project = await Project.findById(req.params.id)
     if (!project) return res.status(404).json({ message: 'Project not found' })
-    if (!project.owner.equals(req.user._id)) return res.status(403).json({ message: 'Forbidden' })
+    if (!isProjectOwner(project, req.user._id)) return res.status(403).json({ message: 'Forbidden' })
     if (!isBudgetEditable(project, res)) return
     if (!['agree', 'decline'].includes(req.body.decision)) {
       return res.status(400).json({ message: 'Decision must be agree or decline' })
@@ -634,7 +635,7 @@ router.post('/:id/requests', async (req, res) => {
     if (!project) return res.status(404).json({ message: 'Project not found' })
     const recipientId = req.body.recipientId
     const isInvitation = Boolean(recipientId)
-    if (isInvitation && !project.owner.equals(req.user._id)) {
+    if (isInvitation && !isProjectOwner(project, req.user._id)) {
       return res.status(403).json({ message: 'Only the project owner can invite collaborators' })
     }
     if (isInvitation && !mongoose.isValidObjectId(recipientId)) {
@@ -696,7 +697,7 @@ router.get('/:id/requests', async (req, res) => {
   try {
     const project = await Project.findById(req.params.id)
     if (!project) return res.status(404).json({ message: 'Not found' })
-    if (!project.owner.equals(req.user._id)) return res.status(403).json({ message: 'Forbidden' })
+    if (!isProjectOwner(project, req.user._id)) return res.status(403).json({ message: 'Forbidden' })
     const requests = await CollaborationRequest.find({ project: project._id })
       .populate('sender', 'displayName username avatarUrl')
     res.json({ requests })

@@ -236,6 +236,27 @@ test('owner can view all agreements and derived budget totals', async () => {
   })
 })
 
+test('owner membership can authorize budget access when the owner reference is stale', async () => {
+  project.owner = idRef(ids.outsider)
+  project.members.push({ user: idRef(ids.owner), role: 'owner' })
+
+  const budget = await request(`/projects/${ids.project}/budget`, ids.owner)
+  assert.equal(budget.response.status, 200)
+
+  const range = await request(`/projects/${ids.project}/budget/${ids.memberA}/range`, ids.owner, {
+    method: 'PUT',
+    body: { role: 'Editor', minPrice: 100, maxPrice: 200 },
+  })
+  assert.equal(range.response.status, 200)
+
+  const decision = await request(`/projects/${ids.project}/budget/${ids.memberA}/decision`, ids.owner, {
+    method: 'PATCH',
+    body: { decision: 'agree' },
+  })
+  assert.equal(decision.response.status, 409)
+  assert.equal(decision.data.message, 'There is no offer to review')
+})
+
 test('member sees only their own agreement and project agreed total', async () => {
   agreements.push(
     makeAgreement(ids.memberA, { agreedPrice: 1500, status: 'agreed' }),
@@ -469,10 +490,20 @@ test('owner can agree or decline; agreement locks price and decline permits a ne
 
 test('invalid prices, non-members, and completed-project changes are rejected', async () => {
   const path = `/projects/${ids.project}/budget/${ids.memberA}/range`
-  let result = await request(path, ids.owner, { method: 'PUT', body: { role: 'Editor', minPrice: 0, maxPrice: 100 } })
-  assert.equal(result.response.status, 400)
+  for (const range of [
+    { minPrice: 0, maxPrice: 100 },
+    { minPrice: 200, maxPrice: 100 },
+    { minPrice: 1, maxPrice: 100000001 },
+    { minPrice: 100000001, maxPrice: 100000001 },
+  ]) {
+    const invalidRange = await request(path, ids.owner, {
+      method: 'PUT',
+      body: { role: 'Editor', ...range },
+    })
+    assert.equal(invalidRange.response.status, 400)
+  }
 
-  result = await request(`/projects/${ids.project}/budget/${ids.owner}/range`, ids.owner, {
+  let result = await request(`/projects/${ids.project}/budget/${ids.owner}/range`, ids.owner, {
     method: 'PUT',
     body: { role: 'Owner', minPrice: 1, maxPrice: 2 },
   })

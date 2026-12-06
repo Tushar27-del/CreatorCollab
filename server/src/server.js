@@ -10,13 +10,9 @@ import Project from './models/Project.js'
 import { Session } from './models/index.js'
 import User from './models/User.js'
 import { migrateLegacyAccountData } from './services/accountMigrations.js'
+import { validateEnvironment } from './config/env.js'
 
-for (const name of ['MONGODB_URI', 'JWT_SECRET']) {
-  if (!process.env[name]?.trim()) {
-    throw new Error(`${name} is not set. Copy server/.env.example to server/.env and fill in your own values.`)
-  }
-}
-
+validateEnvironment()
 configureCloudinary()
 
 const httpServer = createServer(app)

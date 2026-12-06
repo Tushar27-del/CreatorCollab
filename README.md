@@ -73,6 +73,60 @@ cd client && npm run dev
 cd server && npm run dev
 ```
 
+## Production deployment
+
+The app is not tied to a hosting provider. Deploy the client and API behind a
+same-origin HTTPS reverse proxy (or configure equivalent path routing):
+
+- Build the client with `npm ci --prefix client` and
+  `npm run build --prefix client`. Set `VITE_API_BASE_URL` at build time if
+  the API is not available at `/api/v1` on the client origin.
+- Install and start the API with `npm ci --prefix server` and
+  `npm start --prefix server`.
+- Route `/api` and `/uploads` to the API, and route `/socket.io` with WebSocket
+  support. Configure the client host to serve the SPA entry point for app
+  routes.
+- Set `NODE_ENV=production`, `MONGODB_URI`, a unique `JWT_SECRET` of at least
+  32 characters, `CLIENT_URL` to the public HTTPS client origin, and valid
+  Cloudinary credentials. The API now fails at startup if these production
+  settings are missing or still contain example values.
+- Allow the API host to reach MongoDB, and configure MongoDB network access for
+  that host. Keep all secrets in the hosting provider's secret manager; never
+  bundle server secrets into the client build.
+- Confirm `GET /api/v1/health` returns `{"status":"ok"}` after deployment.
+
+The server's local upload fallback is suitable for development only; ephemeral
+deployment filesystems can discard uploads. Production startup therefore
+requires Cloudinary. `CLIENT_URL` must be the exact HTTPS origin, without a
+trailing slash. Do not run `npm run seed` against a production database; the
+seed command rejects production mode.
+
+Run the isolated backend checks with `npm test --prefix server`. The legacy
+`npm run test:auth-integration --prefix server` suite expects an API already
+running on port 5000 and writes test accounts/events; use only with a
+disposable database.
+
+### Deploying the frontend to Vercel
+
+The Vite client can be deployed as its own Vercel project:
+
+1. Import the repository in Vercel and set **Root Directory** to `client`.
+2. Use the Vite defaults: build command `npm run build`, output directory
+   `dist`. `client/vercel.json` enables client-side route refreshes.
+3. Add `VITE_API_BASE_URL` to the Vercel Production environment, set to the
+   separately hosted API URL ending in `/api/v1` (for example,
+   `https://api.your-domain.com/api/v1`), then redeploy.
+4. On the API host, set `CLIENT_URL` to the exact Vercel production origin.
+   The frontend uses this API origin for both HTTP requests and Socket.IO.
+
+Do not deploy the current `server.js` directly as a Vercel Function. It starts
+a custom HTTP/Socket.IO server and stores resume uploads on local disk. Vercel
+Functions require a function entry point and durable external file storage;
+adapting this backend would be a separate migration. Vercel Functions also
+have a 4.5 MB request-body limit by default, while this API accepts uploads up
+to 100 MB. Keep the API on a long-running Node host for now and use persistent
+storage there for resumes.
+
 ## API Base URL
 All endpoints: `http://localhost:5000/api/v1`
 

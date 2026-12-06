@@ -8,7 +8,8 @@
     "seed": "node src/seed.js",
     "database-logs": "node database-logs/database-logs.js",
     "Databaselogs": "node database-logs/database-logs.js",
-    "test": "node --test tests/auth.test.js tests/skill.test.js tests/chatbot.test.js tests/chatbotFallback.test.js tests/cloudinary.test.js tests/localVideoStorage.test.js tests/workAgreement.test.js tests/myTasks.test.js tests/profileEnhancement.test.js tests/aiRouteAuthorization.test.js tests/databaseLogsSafety.test.js tests/profileWorkSamples.test.js tests/deliverables.test.js",
+    "test": "node --test tests/skill.test.js tests/chatbot.test.js tests/chatbotFallback.test.js tests/cloudinary.test.js tests/localVideoStorage.test.js tests/workAgreement.test.js tests/myTasks.test.js tests/profileEnhancement.test.js tests/aiRouteAuthorization.test.js tests/databaseLogsSafety.test.js tests/profileWorkSamples.test.js tests/deliverables.test.js tests/projectOwnership.test.js tests/environment.test.js",
+    "test:auth-integration": "node --test tests/auth.test.js",
     "test:skills": "node --test tests/skill.test.js",
     "db:export": "node ../database/export-collections.js"
   },
